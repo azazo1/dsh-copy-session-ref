@@ -1,19 +1,19 @@
 /**
  * dsh-copy-session-ref 浏览器半区.
  *
- * 复制引用有两个入口, 都注册进宿主自己的 slot: 会话行 "..." 菜单里的
- * sidebar.workspaces.session.menu.item, 以及会话行 hover 卡片里的
- * sidebar.session.row.hover. 两者共用命名规则配置面: 规则从本插件的
+ * 复制引用有两个入口: 会话菜单的 session 动作和 sidebar.session.row.hover.
+ * 两者共用命名规则配置面: 规则从本插件的
  * profile 条目表单读取, 复制时作用在会话标题上.
  */
 // 只做类型引入: 拉入 configForms 的 Context 合并与 slot 的类型.
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
+import type { ContextMenus } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
 import { applyRules, PLUGIN_ID, type PluginSettings } from '../shared.ts'
 import { HoverCopyRow } from './hover-row.tsx'
 import { en, zh, type CopySessionRefLocaleKey } from './locales.ts'
-import { MenuCopyRow } from './menu-row.tsx'
+import { sessionMenu } from './menu-row.tsx'
 import { RulesController } from './rules-controller.ts'
 import { RulesForm } from './rules-form.tsx'
 import { injectStyles } from './styles.ts'
@@ -29,10 +29,13 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 const LOCALE_NS = PLUGIN_ID
 
 /** Client factory 等这些服务就绪后再装配. */
-export const inject = ['locale', 'slots', 'configForms']
+export const inject = ['locale', 'slots', 'configForms', 'contextMenus']
 
 /** locale 服务用到的面. */
 interface LocaleService {
+  bind(ns: string): (key: CopySessionRefLocaleKey) => string
+  getSnapshot(): unknown
+  subscribe(listener: () => void): () => void
   /** 注册本插件的双语字典, 返回可释放的句柄. */
   register(ns: string, dicts: Record<'zh' | 'en', Record<CopySessionRefLocaleKey, string>>): () => void
 }
@@ -54,6 +57,7 @@ interface ConfigFormsService {
 }
 
 interface PluginContext {
+  contextMenus: ContextMenus
   effect(fn: () => (() => void) | void, label?: string): void
   locale: LocaleService
   slots: SlotsService
@@ -86,14 +90,9 @@ export function apply(ctx: PluginContext): void {
 
   const formatTitle = (title: string): string => applyRules(title, controller.rules())
 
-  // 菜单行排在宿主自己的 archive (order 400) 之后.
-  ctx.effect(() => ctx.slots.inject('sidebar.workspaces.session.menu.item', () => ctx.slots.register({
-    name: 'sidebar.workspaces.session.menu.item',
-    id: PLUGIN_ID,
-    order: 500,
-    locale: LOCALE_NS,
-    inject: () => ({ formatTitle }),
-  }, MenuCopyRow)), 'dsh-copy-session-ref: session menu row')
+  const t = ctx.locale.bind(LOCALE_NS)
+  ctx.effect(() => ctx.contextMenus.register(sessionMenu(ctx.contextMenus, ctx.locale, t, formatTitle)),
+    'dsh-copy-session-ref: session menu')
 
   // hover 卡片行排在计划任务区块 (order 10) 前面, 即 slot 区域的第一位.
   ctx.effect(() => ctx.slots.inject('sidebar.session.row.hover', () => ctx.slots.register({

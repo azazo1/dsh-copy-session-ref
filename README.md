@@ -2,14 +2,12 @@
 
 在 DeepSeek Harness 里放两个 "复制引用" 入口, 复制的都是规范 mention `@[名称](dsh-session:...)`, 粘贴到输入框并发送即可召回该会话上下文:
 
-- 会话行菜单: 省略号菜单里多一行 "复制引用", 排在宿主自己的归档之后.
+- 会话行菜单: 点省略号或右键打开菜单, 归档后面有一行 "复制引用". 选择后菜单关闭, 由原生通知显示复制结果.
 - 会话行悬浮卡片: 鼠标停在会话行上展开的卡片里, 第一行就是 "复制引用".
 
-两个入口都注册进宿主自己的 slot (`sidebar.workspaces.session.menu.item` 与 `sidebar.session.row.hover`), 会话身份与菜单开合由框架给出, 插件不去解析或克隆宿主的 DOM.
+菜单通过 `contextMenus.register` 注册为 `session` 动作, 使用打开菜单时的会话和标题. 悬浮卡片使用 `sidebar.session.row.hover` 插槽. 两个入口都不需要解析宿主的 DOM.
 
 复制前会按可配置的正则规则把会话标题改写成引用名称, 避免标题里的空格让模型分不清 "名称" 与 "本次提示词" 的边界.
-
-兼容 DSH `0.2.0-rc.1`.
 
 ## 悬浮卡片里的一行
 
@@ -79,7 +77,7 @@ dsh plugin --profile web add .
 
 桌面端装进 `desktop` profile. 它由 Electron 应用独占管理, `dsh plugin` 会拒绝 `--profile desktop`, 所以要用应用内的插件管理器: 在插件页的安装入口填上面命令里对应的包名或本地目录. 装上后重启应用, 窗口刷新一次.
 
-引擎版本线要求 `@deepseek-ai/dsh-*` 不低于 `0.2.0-rc.1`, 且仍在 `0.2.x` 上 (devDependencies 写作 `>=0.2.0-rc.1 <0.3.0`). 更早的引擎线装不上这个版本.
+要求 DSH `^0.3.0-rc.1`, 开发依赖锁定在 `0.3.0-rc.1`.
 
 web 与 desktop 两个 profile 跑的是同一套 Web 应用, 桌面端只是多起一个 Host 子进程并给 `<html>` 打上平台标记, 所以同一份包在两边通用, 不需要分别构建.
 
